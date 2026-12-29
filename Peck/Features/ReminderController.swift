@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// A small card in the top right corner that says how many tasks are left.
+/// A small card in the top right corner that names the task at the top of the list.
 final class ReminderController {
     private unowned let model: AppModel
     private var panel: PeckPanel?
@@ -51,8 +51,8 @@ final class ReminderController {
         guard !model.preferences.isQuiet(atHour: Calendar.current.component(.hour, from: .now)) else { return }
         // Not over the open list, a card already showing, or an empty chair.
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
-        guard !model.isPanelOpen, panel == nil, idle < 300, !model.tasks.open.isEmpty else { return }
-        show()
+        guard !model.isPanelOpen, panel == nil, idle < 300, let task = model.tasks.open.first else { return }
+        show(task)
     }
 
     func dismiss() {
@@ -61,10 +61,15 @@ final class ReminderController {
         panel = nil
     }
 
-    private func show() {
+    private func show(_ task: TodoTask) {
         dismiss()
         let view = CardView(
-            count: model.tasks.open.count,
+            title: task.title,
+            done: { [weak self] in
+                // It may have been ticked elsewhere since, and toggling would bring it back.
+                if let self, model.tasks.task(task.id)?.doneAt == nil { model.tasks.toggle(task.id) }
+                self?.dismiss()
+            },
             open: { [weak self] in self?.model.togglePanel() },
             snooze: { [weak self] in self?.snooze() },
             dismiss: { [weak self] in self?.dismiss() })
@@ -100,7 +105,8 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 }
 
 private struct CardView: View {
-    let count: Int
+    let title: String
+    let done: () -> Void
     let open: () -> Void
     let snooze: () -> Void
     let dismiss: () -> Void
@@ -108,8 +114,11 @@ private struct CardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(count == 1 ? "1 task left" : "\(count) tasks left").font(.headline)
+            HStack(alignment: .top) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button(action: dismiss) { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
@@ -118,6 +127,7 @@ private struct CardView: View {
                     .accessibilityLabel("Close")
             }
             HStack(spacing: 8) {
+                Button("Done", action: done)
                 Button("Open list", action: open)
                 Button("Snooze 1 hour", action: snooze)
             }
@@ -125,7 +135,7 @@ private struct CardView: View {
             .pointerStyle(.link)
         }
         .padding(16)
-        .frame(width: 220)
+        .frame(width: 260)
         .background(ClearGlass(cornerRadius: 16, dim: 0.35, dark: scheme == .dark))
         .clipShape(.rect(cornerRadius: 16))
     }

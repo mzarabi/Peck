@@ -39,13 +39,6 @@ struct TaskRow: View {
 
             marks
 
-            if !isDone, hovering, !editing {
-                Button { state.editing = task.id } label: { Image(systemName: "pencil") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Edit")
-                    .accessibilityLabel("Edit")
-            }
             if hovering {
                 Button { model.tasks.delete(task.id) } label: { Image(systemName: "trash") }
                     .buttonStyle(.plain)

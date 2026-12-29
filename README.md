@@ -16,7 +16,7 @@
 ## What you get
 
 - **A list one keystroke away.** Press **⌃⌥⌘P** anywhere (even in a full-screen app), type, hit **↩**. **Esc** closes it.
-- **Tick, edit, reorder, delete.** Click a task to tick it, hover for the pencil to change it, drag it to reorder, hover for the trash. **⌘Z** brings a deleted task back.
+- **Tick, edit, reorder, delete.** Click a task to tick it, right-click to edit it, drag it to reorder, hover for the trash. **⌘Z** brings a deleted task back.
 - **Or stay on the keyboard.** **↓** selects a task, then **Space** ticks, **↩** edits, **⌫** deletes, **⌘↑ ⌘↓** reorder and **⌘↩** opens its link.
 - **Vim keys,** if you turn them on in Settings. **⌃J ⌃K** move through the list and **⇧J ⇧K** reorder a selected task.
 - **Paste a list** and each line becomes a task.
@@ -24,7 +24,7 @@
 - **Links open** with a click, and tasks waiting three days or more show their age.
 - **A progress ring in the menu bar** with one piece per task, the number left inside (or not, your choice), and a tick once all are done.
 - **A fresh start each day.** Finished tasks move under **Earlier** at 4 AM. Unfinished ones stay.
-- **Gentle reminders.** Every half hour a card in the corner says how many tasks are left, with buttons to open the list or snooze an hour. Change how often, set quiet hours, or turn it off.
+- **Gentle reminders.** Every half hour a card in the corner names the task at the top of your list, with buttons to tick it off, open the list or snooze an hour. Change how often, set quiet hours, or turn it off.
 
 No account, no network, no permissions. Your tasks stay in `~/Library/Application Support/Peck/tasks.json`.
 
