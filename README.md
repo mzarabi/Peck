@@ -25,7 +25,7 @@
 - **Links open** with a click, and tasks waiting three days or more show their age.
 - **A progress ring in the menu bar** with one piece per task, the number left inside (or not, your choice), and a tick once all are done.
 - **A fresh start each day.** Finished tasks move to history at 4 AM, behind the clock button. Unfinished ones stay.
-- **Gentle reminders.** Every half hour a card in the corner names the task at the top of your list, with buttons to tick it off, open the list or snooze an hour. Change how often, set quiet hours, or turn it off.
+- **Gentle reminders.** Once you've left the list alone for half an hour, a card in the corner names the task at the top of your list, with buttons to tick it off, open the list or snooze an hour. Change how often, set quiet hours, or turn it off.
 
 No account, no network, no permissions. Your tasks stay in `~/Library/Application Support/Peck/tasks.json`.
 

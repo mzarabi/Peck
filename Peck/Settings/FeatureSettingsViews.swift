@@ -60,7 +60,7 @@ struct RemindersSettingsView: View {
             SettingsSection(title: "Reminders") {
                 SettingsRow(.reminderMinutes) {
                     OptionPicker(value: $preferences.reminderMinutes, options: [0, 15, 30, 60, 120]) {
-                        $0 == 0 ? "Never" : "Every \($0) minutes"
+                        $0 == 0 ? "Never" : "After \($0) minutes"
                     }
                 }
             }

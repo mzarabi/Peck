@@ -106,6 +106,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         closedAt = .now
         closing.orderOut(nil)
         model.tasks.removeEmpty()
+        model.listClosed()
     }
 
     func windowDidResignKey(_ notification: Notification) {

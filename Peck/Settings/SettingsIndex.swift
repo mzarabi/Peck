@@ -69,7 +69,7 @@ extension SettingsItem {
 
     static let reminderMinutes = SettingsItem(
         tab: .reminders, section: "Reminders", title: "Remind me of my tasks",
-        subtitle: "A card in the top right corner names the one at the top.", keywords: "nudge interval often")
+        subtitle: "A card in the top right corner names the one at the top, once you've left the list alone.", keywords: "nudge interval often")
     static let quietHours = SettingsItem(
         tab: .reminders, section: "Quiet hours", title: "Pause reminders", keywords: "quiet evening night focus mute")
     static let quietFrom = SettingsItem(

@@ -31,6 +31,11 @@ final class ReminderController {
         }
     }
 
+    /// The list was just used, so count from now. A snooze runs its course.
+    func postpone() {
+        if snoozeTimer == nil { restart() }
+    }
+
     /// Nothing for an hour, then a card and the usual rhythm again.
     private func snooze() {
         dismiss()
@@ -69,6 +74,7 @@ final class ReminderController {
                 // It may have been ticked elsewhere since, and toggling would bring it back.
                 if let self, model.tasks.task(task.id)?.doneAt == nil { model.tasks.toggle(task.id) }
                 self?.dismiss()
+                self?.postpone()
             },
             open: { [weak self] in self?.model.togglePanel() },
             snooze: { [weak self] in self?.snooze() },

@@ -67,6 +67,8 @@ final class AppModel {
 
     var isPanelOpen: Bool { panel.isVisible }
 
+    func listClosed() { reminders.postpone() }
+
     func showSettings(tab: SettingsTab? = nil) {
         panel.close()
         settingsWindow.show(tab: tab)
