@@ -27,6 +27,17 @@ Right-click the menu bar icon for Settings. If you hide the icon, open Peck agai
 
 ## Getting started
 
+```sh
+brew install --cask mzarabi/tap/peck
+open -a Peck
+```
+
+Needs macOS 26+ and [Homebrew](https://brew.sh). Update with `brew upgrade --cask`. If you built Peck from source before, delete `/Applications/Peck.app` first.
+
+Peck is signed with a self-signed certificate and is **not notarized by Apple**, so Apple has not checked it for malware. Installing clears the macOS quarantine flag so it can open. Install it only if you trust the source.
+
+## Build from source
+
 Needs Xcode 26 and XcodeGen.
 
 ```sh
@@ -34,6 +45,7 @@ make install # build into /Applications
 make run     # build and open
 make test    # run the tests
 make lint    # check code style (brew install swiftlint)
+make release # publish a GitHub release and update the Homebrew cask
 ```
 
 The project file is created from `project.yml`, so make your changes there. The icons come from `swift scripts/make-icon.swift`.
