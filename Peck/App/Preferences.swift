@@ -12,7 +12,6 @@ final class Preferences {
 
     /// The count of open tasks inside the menu bar ring.
     var showsNumber: Bool { didSet { defaults.set(showsNumber, forKey: "showsNumber") } }
-    var freshStart: Bool { didSet { defaults.set(freshStart, forKey: "freshStart") } }
     /// The hour a new day begins, so that a late night still counts as today.
     var dayStartHour: Int { didSet { defaults.set(dayStartHour, forKey: "dayStartHour") } }
 
@@ -49,7 +48,6 @@ final class Preferences {
         openShortcut = defaults.data(forKey: "openShortcut")
             .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? Self.defaultOpenShortcut
         showsNumber = flag("showsNumber", true)
-        freshStart = flag("freshStart", true)
         dayStartHour = min(max(number("dayStartHour", 4), 0), 23)
         reminderMinutes = max(number("reminderMinutes", 30), 0)
         quietHours = flag("quietHours", false)

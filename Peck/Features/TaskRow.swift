@@ -12,7 +12,7 @@ struct TaskRow: View {
 
     private var isDone: Bool { task.doneAt != nil }
     private var isPutOff: Bool { task.putOffAt != nil }
-    /// A click ticks the task off, so its text is only a field while you're editing it.
+    /// Its text is only a field while you're editing it, so links work and the row can be dragged.
     private var editing: Bool { state.editing == task.id }
 
     var body: some View {
@@ -21,8 +21,13 @@ struct TaskRow: View {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isDone ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    // Easier to hit, without taking more room.
+                    .padding(5)
+                    .contentShape(.rect)
+                    .padding(-5)
             }
             .buttonStyle(.plain)
+            .pointerStyle(.link)
             .accessibilityLabel(isDone ? "Mark as not done" : "Mark as done")
 
             if editing, !isDone {
@@ -30,7 +35,12 @@ struct TaskRow: View {
                     .textFieldStyle(.plain)
                     .focused(focus, equals: .task(task.id))
                     .onSubmit { focus.wrappedValue = .new }
-                    .task { focus.wrappedValue = .task(task.id) }
+                    .task {
+                        focus.wrappedValue = .task(task.id)
+                        // Focusing selects everything, and a stray key would then replace it all.
+                        try? await Task.sleep(for: .milliseconds(50))
+                        (NSApp.keyWindow?.firstResponder as? NSTextView)?.moveToEndOfDocument(nil)
+                    }
             } else {
                 Text(linkedTitle)
                     .strikethrough(isDone)
@@ -40,10 +50,20 @@ struct TaskRow: View {
 
             marks
 
+            if !isDone, hovering, !editing {
+                let title = isPutOff ? "Bring Back" : "Tomorrow"
+                Button { state.setPutOff(task.id, !isPutOff) } label: { Image(systemName: isPutOff ? "arrow.up" : "sunrise") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .pointerStyle(.link)
+                    .help(title)
+                    .accessibilityLabel(title)
+            }
             if hovering {
                 Button { model.tasks.delete(task.id) } label: { Image(systemName: "trash") }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
+                    .pointerStyle(.link)
                     .help("Delete")
                     .accessibilityLabel("Delete")
             }
@@ -52,8 +72,7 @@ struct TaskRow: View {
         .padding(.horizontal, 6)
         .background(state.selected == task.id ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
         .contentShape(.rect)
-        .pointerStyle(editing ? nil : .link)
-        .onTapGesture { if !editing { model.tasks.toggle(task.id) } }
+        .onTapGesture { if !isDone, !editing { state.editing = task.id } }
         .onHover { hovering = $0 }
         .onChange(of: focus.wrappedValue) { old, new in
             if old == .task(task.id), new != old, editing { state.editing = nil }

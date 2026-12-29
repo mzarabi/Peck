@@ -35,21 +35,30 @@ struct PanelView: View {
                     .font(.title3)
                     .focused($focus, equals: .new)
                     .onSubmit(add)
-                Button { model.showSettings() } label: { Image(systemName: "gearshape") }
+                let title = state.showsHistory ? "Back to list" : "History"
+                Button { state.toggleHistory() } label: { Image(systemName: "clock.arrow.circlepath") }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(state.showsHistory ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     .pointerStyle(.link)
-                    .help("Settings")
-                    .accessibilityLabel("Settings")
+                    .help(title)
+                    .accessibilityLabel(title)
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 18)
             // With no tasks at all, the field is the whole panel.
-            if !model.tasks.all.isEmpty {
+            if !state.rows.isEmpty || state.showsHistory {
                 Divider().padding(.horizontal, 18)
-                list
+                Group {
+                    if state.rows.isEmpty {
+                        // Otherwise the button would seem to do nothing.
+                        Text("No history yet").font(.callout).foregroundStyle(.secondary).padding(.vertical, 4)
+                    } else {
+                        list
+                    }
+                }
                     .padding(.horizontal, 10)
                     .padding(.top, 6)
+                    .padding(.bottom, 10)
             }
             if showsUndo, !model.tasks.deleted.isEmpty { undoNotice }
         }
@@ -94,12 +103,14 @@ struct PanelView: View {
     }
 
     private var list: some View {
-        let (today, earlier) = state.finished
-        let open = model.tasks.open
-        let putOff = model.tasks.putOff
+        let (today, history) = state.finished
+        let showsHistory = state.showsHistory
+        let open = showsHistory ? [] : model.tasks.open
+        let putOff = showsHistory ? [] : model.tasks.putOff
+        let done = showsHistory ? history : today
         return ScrollViewReader { scroll in
             ScrollView {
-                rows(open: open, putOff: putOff, today: today, earlier: earlier)
+                rows(open: open, putOff: putOff, done: done)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -114,29 +125,19 @@ struct PanelView: View {
         }
     }
 
-    private func rows(open: [TodoTask], putOff: [TodoTask], today: [TodoTask], earlier: [TodoTask]) -> some View {
-        let items = draggable(open: open, putOff: putOff)
+    private func rows(open: [TodoTask], putOff: [TodoTask], done: [TodoTask]) -> some View {
         return VStack(alignment: .leading, spacing: 6) {
             // One `ForEach`, so a row stays the same view as it's dragged out from under Tomorrow.
-            ForEach(items) { item in
+            ForEach(items(open: open, putOff: putOff, done: done)) { item in
                 switch item {
-                case .task(let task): dragRow(task)
-                case .tomorrow:
-                    disclosure("Tomorrow", isOpen: state.showsTomorrow) { state.showsTomorrow.toggle() }
-                        .modifier(Measured(id: item.id, frames: $frames))
-                }
-            }
-
-            ForEach(today) { task in
-                TaskRow(model: model, state: state, task: task, focus: $focus)
-            }
-
-            if !earlier.isEmpty {
-                disclosure("Earlier (\(earlier.count))", isOpen: state.showsEarlier) { state.showsEarlier.toggle() }
-                if state.showsEarlier {
-                    ForEach(earlier) { task in
+                case .task(let task):
+                    if task.doneAt == nil {
+                        dragRow(task)
+                    } else {
                         TaskRow(model: model, state: state, task: task, focus: $focus)
                     }
+                case .tomorrow:
+                    tomorrowLine.modifier(Measured(id: item.id, frames: $frames))
                 }
             }
         }
@@ -172,7 +173,8 @@ struct PanelView: View {
 
     /// Moves the held task to where it now hovers.
     private func reorder(_ held: Held) {
-        let items = draggable(open: model.tasks.open, putOff: model.tasks.putOff)
+        // Finished tasks sit between the open ones and Tomorrow, but aren't places to drop.
+        let items = items(open: model.tasks.open, putOff: model.tasks.putOff)
         guard let from = items.firstIndex(where: { $0.id == held.id }), let frame = frames[held.id] else { return }
         let middle = held.top + frame.height / 2
         let to = items.filter { $0.id != held.id && (frames[$0.id]?.midY ?? .infinity) < middle }.count
@@ -204,27 +206,29 @@ struct PanelView: View {
         }
     }
 
-    private func draggable(open: [TodoTask], putOff: [TodoTask]) -> [Item] {
-        var items = open.map(Item.task)
-        if !putOff.isEmpty { items += [.tomorrow] + (state.showsTomorrow ? putOff.map(Item.task) : []) }
+    /// Everything in the list, top to bottom. Without the finished tasks, it's what a drag counts.
+    private func items(open: [TodoTask], putOff: [TodoTask], done: [TodoTask] = []) -> [Item] {
+        var items = (open + done).map(Item.task)
+        if !putOff.isEmpty { items += [.tomorrow] + putOff.map(Item.task) }
         return items
     }
 
-    /// The row that shows or hides a section.
-    private func disclosure(_ title: String, isOpen: Bool, toggle: @escaping () -> Void) -> some View {
-        Button(action: toggle) {
-            Label(title, systemImage: isOpen ? "chevron.down" : "chevron.right")
-                .font(.callout)
+    /// Where today's list ends.
+    private var tomorrowLine: some View {
+        HStack(spacing: 8) {
+            VStack { Divider() }
+            Text("Tomorrow")
+                .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+            VStack { Divider() }
         }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
     }
 
     private func add() {
         model.tasks.add(draft)
+        state.showsHistory = false
         draft = ""
         focus = .new
     }

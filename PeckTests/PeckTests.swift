@@ -124,6 +124,26 @@ struct FeatureTests {
         #expect(list.task(b)?.putOffAt == nil)
     }
 
+    @Test func earlierDaysGoToHistory() throws {
+        let defaults = try #require(UserDefaults(suiteName: "PeckTests-\(UUID().uuidString)"))
+        let model = AppModel(store: temporaryStore(), preferences: Preferences(defaults: defaults))
+        let state = PanelState(model: model)
+        model.tasks.add(["old", "today", "open"])
+        let ids = model.tasks.open.map(\.id)
+        model.tasks.toggle(ids[0], at: .now.addingTimeInterval(-3 * 86_400))
+        model.tasks.toggle(ids[1])
+        #expect(state.rows.map(\.title) == ["open", "today"])
+        state.toggleHistory()
+        #expect(state.rows.map(\.title) == ["old"])
+        #expect(state.handle(.escape, fieldText: ""))
+        #expect(!state.showsHistory)
+        state.toggleHistory()
+        // It opens even with nothing in it.
+        model.tasks.toggle(ids[0])
+        #expect(state.showsHistory)
+        #expect(state.rows.isEmpty)
+    }
+
     @Test func pastedLinesBecomeTasks() {
         #expect(TaskList.pastedTitles("- milk\n\n* eggs\r\n2. bread\n- [ ] jam\n3.5 litres") == ["milk", "eggs", "bread", "jam", "3.5 litres"])
         #expect(TaskList.pastedTitles("just one line\n") == [])

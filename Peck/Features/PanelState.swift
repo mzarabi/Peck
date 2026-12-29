@@ -7,14 +7,14 @@ import Observation
 @Observable
 final class PanelState {
     enum Key: Equatable {
-        case up, down, vimMoveUp, vimMoveDown, moveUp, moveDown, space, enter, delete, escape, openLink, undo, paste, typing
+        case up, down, vimMoveUp, vimMoveDown, moveUp, moveDown, space, enter, delete, escape, openLink, undo, paste, settings, typing
     }
 
     var selected: TodoTask.ID?
     /// The task whose text is being edited.
     var editing: TodoTask.ID?
-    var showsEarlier = false
-    var showsTomorrow = false
+    /// History is showing in place of the list.
+    var showsHistory = false
     @ObservationIgnored private let model: AppModel
 
     init(model: AppModel) {
@@ -22,17 +22,22 @@ final class PanelState {
     }
 
     /// The finished tasks, split at the start of today.
-    var finished: (today: [TodoTask], earlier: [TodoTask]) {
+    var finished: (today: [TodoTask], history: [TodoTask]) {
         let all = model.tasks.finished
-        guard model.preferences.freshStart else { return (all, []) }
         let start = TaskList.dayStart(for: .now, hour: model.preferences.dayStartHour)
         return (all.filter { $0.doneAt ?? .distantPast >= start }, all.filter { $0.doneAt ?? .distantPast < start })
     }
 
+    func toggleHistory() {
+        showsHistory.toggle()
+        selected = nil
+        editing = nil
+    }
+
     /// The rows on screen, top to bottom.
     var rows: [TodoTask] {
-        let (today, earlier) = finished
-        return model.tasks.open + (showsTomorrow ? model.tasks.putOff : []) + today + (showsEarlier ? earlier : [])
+        let (today, history) = finished
+        return showsHistory ? history : model.tasks.open + today + model.tasks.putOff
     }
 
     /// - Parameter field: the text view with the keyboard, if any.
@@ -69,12 +74,16 @@ final class PanelState {
         case kVK_UpArrow: .moveUp
         case kVK_DownArrow: .moveDown
         case kVK_Return: .openLink
-        default: letter == "z" ? .undo : letter == "v" ? .paste : nil
+        default: letter == "z" ? .undo : letter == "v" ? .paste : letter == "," ? .settings : nil
         }
     }
 
     /// Returns `false` to let the key do what it normally would.
     func handle(_ key: Key, fieldText: String, pasteboard: NSPasteboard = .general) -> Bool {
+        if key == .settings {
+            model.showSettings()
+            return true
+        }
         if editing != nil {
             guard key == .escape else { return false }
             selected = editing
@@ -91,12 +100,16 @@ final class PanelState {
             let titles = TaskList.pastedTitles(pasteboard.string(forType: .string) ?? "")
             guard !titles.isEmpty else { return false }
             model.tasks.add(titles)
+            showsHistory = false
             return true
         case .down, .up:
             return step(by: key == .down ? 1 : -1)
         case .typing:
             selected = nil
             return false
+        case .escape where selected == nil && showsHistory:
+            showsHistory = false
+            return true
         default:
             guard let id = selected, let task = model.tasks.task(id) else { return false }
             return act(key, on: task)
@@ -145,7 +158,7 @@ final class PanelState {
         if selected == id { keepingPlace(change) } else { change() }
     }
 
-    /// A drag among the open tasks, the Tomorrow row and the tasks under it, counted in that order.
+    /// A drag among the open tasks, the Tomorrow line and the tasks under it, counted in that order.
     func drag(from source: IndexSet, to destination: Int) {
         let count = model.tasks.open.count
         guard let from = source.first else { return }

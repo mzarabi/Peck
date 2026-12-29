@@ -60,18 +60,16 @@ extension SettingsItem {
 
     static let showsNumber = SettingsItem(
         tab: .tasks, section: "Menu bar", title: "Show the number in the ring", keywords: "count badge icon")
-    static let freshStart = SettingsItem(
-        tab: .tasks, section: "Daily fresh start", title: "Start each day clean",
-        subtitle: "Finished tasks move under Earlier. Unfinished ones stay.", keywords: "daily reset morning done")
     static let dayStartHour = SettingsItem(
-        tab: .tasks, section: "Daily fresh start", title: "A new day starts at", keywords: "hour time morning")
+        tab: .tasks, section: "Daily fresh start", title: "A new day starts at",
+        subtitle: "Finished tasks move to history. Unfinished ones stay.", keywords: "daily reset hour time morning done")
     static let clearFinished = SettingsItem(
         tab: .tasks, section: "Finished", title: "Delete finished tasks",
         subtitle: "Tasks are saved on this Mac only.", keywords: "clear history erase")
 
     static let reminderMinutes = SettingsItem(
         tab: .reminders, section: "Reminders", title: "Remind me of my tasks",
-        subtitle: "A card in the top right corner says how many are left.", keywords: "nudge interval often")
+        subtitle: "A card in the top right corner names the one at the top.", keywords: "nudge interval often")
     static let quietHours = SettingsItem(
         tab: .reminders, section: "Quiet hours", title: "Pause reminders", keywords: "quiet evening night focus mute")
     static let quietFrom = SettingsItem(
@@ -79,7 +77,7 @@ extension SettingsItem {
     static let quietTo = SettingsItem(
         tab: .reminders, section: "Quiet hours", title: "Until", keywords: "quiet end")
     static let all: [SettingsItem] = [
-        launchAtLogin, appVisibility, openShortcut, vimKeys, showsNumber, freshStart, dayStartHour, clearFinished,
+        launchAtLogin, appVisibility, openShortcut, vimKeys, showsNumber, dayStartHour, clearFinished,
         reminderMinutes, quietHours, quietFrom, quietTo,
     ]
 }

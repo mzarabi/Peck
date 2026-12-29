@@ -29,11 +29,9 @@ struct TasksSettingsView: View {
                 SettingsRow(.showsNumber) { SettingsSwitch(isOn: $preferences.showsNumber) }
             }
             SettingsSection(title: "Daily fresh start") {
-                SettingsRow(.freshStart) { SettingsSwitch(isOn: $preferences.freshStart) }
                 SettingsRow(.dayStartHour) {
                     OptionPicker(value: $preferences.dayStartHour, options: Array(0...12), title: hourTitle)
                 }
-                .settingsEnabled(preferences.freshStart)
             }
             SettingsSection(title: "Finished") {
                 SettingsRow(.clearFinished) {
