@@ -39,11 +39,13 @@ struct PanelView: View {
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 18)
-            Divider().padding(.horizontal, 18)
-            list
-                .padding(.horizontal, 10)
-                .padding(.top, 6)
-                .padding(.bottom, 12)
+            // With no tasks at all, the field is the whole panel.
+            if !model.tasks.all.isEmpty {
+                Divider().padding(.horizontal, 18)
+                list
+                    .padding(.horizontal, 10)
+                    .padding(.top, 6)
+            }
             if showsUndo, !model.tasks.deleted.isEmpty { undoNotice }
         }
         .frame(width: Self.width)
@@ -99,13 +101,6 @@ struct PanelView: View {
 
     private func rowList(open: [TodoTask], today: [TodoTask], earlier: [TodoTask]) -> some View {
         List {
-            if open.isEmpty {
-                Text(today.isEmpty ? "Nothing to do. Type above to add a task." : "All done. Nice pecking.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .modifier(Measured(id: "empty", heights: $rowHeights))
-            }
             ForEach(open) { task in
                 TaskRow(model: model, state: state, task: task, focus: $focus)
                     .modifier(Measured(id: task.id, heights: $rowHeights))
@@ -144,7 +139,6 @@ struct PanelView: View {
     /// A `List` has no natural height, so it's added up from its rows. Rows not yet drawn are guessed.
     private func listHeight(open: [TodoTask], today: [TodoTask], earlier: [TodoTask]) -> CGFloat {
         var ids: [AnyHashable] = (open + today).map { AnyHashable($0.id) }
-        if open.isEmpty { ids.append("empty") }
         if !earlier.isEmpty {
             ids.append("earlier")
             if state.showsEarlier { ids += earlier.map { AnyHashable($0.id) } }
@@ -155,7 +149,7 @@ struct PanelView: View {
 
     /// What a plain `List` adds around each row, and above and below them all.
     private static let rowSpacing: CGFloat = 8
-    private static let listPadding: CGFloat = 12
+    private static let listPadding: CGFloat = 8
 
     private func add() {
         model.tasks.add(draft)
