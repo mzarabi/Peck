@@ -1,0 +1,43 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Peck icon">
+</p>
+
+<h1 align="center">Peck</h1>
+
+<p align="center">
+  <strong>Peck away at your list.</strong><br>
+  A quick todo list that lives in your menu bar.
+</p>
+
+<p align="center">For macOS 26 and later · Free and open source</p>
+
+---
+
+## What you get
+
+- **A list one keystroke away.** Press **⌃⌥⌘P** anywhere (even in a full-screen app), type, hit **↩**. **Esc** closes it.
+- **Tick, edit, reorder, delete.** Click a task to tick it, hover for the pencil to change it, drag it to reorder, hover for the trash.
+- **A progress ring in the menu bar** with one piece per task, the number left inside (or not, your choice), and a tick once all are done.
+- **A fresh start each day.** Finished tasks move under **Earlier** at 4 AM. Unfinished ones stay.
+- **Gentle reminders.** Every half hour a card in the corner says how many tasks are left. Change how often, or turn it off.
+
+No account, no network, no permissions. Your tasks stay in `~/Library/Application Support/Peck/tasks.json`.
+
+Right-click the menu bar icon for Settings. If you hide the icon, open Peck again from Finder to get them back.
+
+## Getting started
+
+Needs Xcode 26 and XcodeGen.
+
+```sh
+make install # build into /Applications
+make run     # build and open
+make test    # run the tests
+make lint    # check code style (brew install swiftlint)
+```
+
+The project file is created from `project.yml`, so make your changes there. The icons come from `swift scripts/make-icon.swift`.
+
+## License
+
+[MIT](LICENSE) © 2026 Marcus Zarabi
