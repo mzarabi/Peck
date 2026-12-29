@@ -14,6 +14,7 @@ final class PanelState {
     /// The task whose text is being edited.
     var editing: TodoTask.ID?
     var showsEarlier = false
+    var showsTomorrow = false
     @ObservationIgnored private let model: AppModel
 
     init(model: AppModel) {
@@ -31,7 +32,7 @@ final class PanelState {
     /// The rows on screen, top to bottom.
     var rows: [TodoTask] {
         let (today, earlier) = finished
-        return model.tasks.open + today + (showsEarlier ? earlier : [])
+        return model.tasks.open + (showsTomorrow ? model.tasks.putOff : []) + today + (showsEarlier ? earlier : [])
     }
 
     /// - Parameter field: the text view with the keyboard, if any.
@@ -136,6 +137,23 @@ final class PanelState {
         change()
         let after = rows
         selected = after.isEmpty ? nil : after[min(index, after.count - 1)].id
+    }
+
+    func setPutOff(_ id: TodoTask.ID, _ putOff: Bool) {
+        let change = { self.model.tasks.setPutOff(id, at: putOff ? .now : nil) }
+        // A selected task that moves out of sight mustn't stay selected.
+        if selected == id { keepingPlace(change) } else { change() }
+    }
+
+    /// A drag among the open tasks, the Tomorrow row and the tasks under it, counted in that order.
+    func drag(from source: IndexSet, to destination: Int) {
+        let count = model.tasks.open.count
+        guard let from = source.first else { return }
+        if from < count {
+            model.tasks.move(from: source, to: min(destination, count))
+        } else if from > count, destination <= count {
+            model.tasks.bringBack(model.tasks.putOff[from - count - 1].id, at: destination)
+        }
     }
 
     /// Reorders an open task by one place.

@@ -7,6 +7,8 @@ nonisolated struct TodoTask: Codable, Identifiable, Equatable, Sendable {
     // Added after 0.1.0, so optional: older files don't have them.
     var createdAt: Date?
     var repeats: Repeat?
+    /// When it was put off. Hidden until the next day begins.
+    var putOffAt: Date?
 
     /// Days boundaries crossed since the task was added.
     func age(at now: Date, dayStartHour: Int, calendar: Calendar = .current) -> Int {

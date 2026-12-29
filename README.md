@@ -20,6 +20,7 @@
 - **Or stay on the keyboard.** **↓** selects a task, then **Space** ticks, **↩** edits, **⌫** deletes, **⌘↑ ⌘↓** reorder and **⌘↩** opens its link.
 - **Vim keys,** if you turn them on in Settings. **⌃J ⌃K** move through the list and **⇧J ⇧K** reorder a selected task.
 - **Paste a list** and each line becomes a task.
+- **Not today?** Right-click a task and choose **Tomorrow**. It waits under **Tomorrow**, out of your reminders and the menu bar count, and comes back at the next fresh start, or drag it back up sooner.
 - **Repeating tasks.** Right-click a task to have it return daily, on weekdays or on one day of the week.
 - **Links open** with a click, and tasks waiting three days or more show their age.
 - **A progress ring in the menu bar** with one piece per task, the number left inside (or not, your choice), and a tick once all are done.

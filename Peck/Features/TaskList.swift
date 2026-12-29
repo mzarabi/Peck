@@ -26,7 +26,11 @@ final class TaskList {
         if loaded.contains(where: { $0.createdAt == now }) { store.save(loaded) }
     }
 
-    var open: [TodoTask] { all.filter { $0.doneAt == nil } }
+    /// What's left to do today.
+    var open: [TodoTask] { all.filter { $0.doneAt == nil && $0.putOffAt == nil } }
+
+    /// Put off until tomorrow.
+    var putOff: [TodoTask] { all.filter { $0.doneAt == nil && $0.putOffAt != nil } }
 
     /// Newest first.
     var finished: [TodoTask] {
@@ -63,6 +67,29 @@ final class TaskList {
         return titles.count > 1 ? titles : []
     }
 
+    /// Puts an open task off until tomorrow, or with `nil` brings it back.
+    func setPutOff(_ id: TodoTask.ID, at now: Date?) {
+        guard let index = all.firstIndex(where: { $0.id == id }), all[index].doneAt == nil else { return }
+        all[index].putOffAt = now
+    }
+
+    /// Brings back a task put off, placing it before the open task now at `position`.
+    func bringBack(_ id: TodoTask.ID, at position: Int) {
+        setPutOff(id, at: nil)
+        guard let current = open.firstIndex(where: { $0.id == id }) else { return }
+        move(from: [current], to: position < current ? position : position + 1)
+    }
+
+    /// Brings back tasks put off before today began.
+    func returnPutOff(now: Date = .now, dayStartHour: Int, calendar: Calendar = .current) {
+        let today = Self.dayStart(for: now, hour: dayStartHour, calendar: calendar)
+        var returned = all
+        for index in returned.indices where returned[index].putOffAt.map({ $0 < today }) == true {
+            returned[index].putOffAt = nil
+        }
+        if returned != all { all = returned }
+    }
+
     func setRepeat(_ id: TodoTask.ID, to repeats: Repeat?) {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
         all[index].repeats = repeats
@@ -90,6 +117,7 @@ final class TaskList {
     func toggle(_ id: TodoTask.ID, at now: Date = .now) {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
         all[index].doneAt = all[index].doneAt == nil ? now : nil
+        all[index].putOffAt = nil
         let extra = clearable.dropFirst(Self.finishedLimit).map(\.id)
         if !extra.isEmpty { all.removeAll { extra.contains($0.id) } }
     }
@@ -129,6 +157,8 @@ final class TaskList {
         let insertion = destination - source.count(in: 0..<destination)
         for index in source.reversed() { reordered.remove(at: index) }
         reordered.insert(contentsOf: moved, at: insertion)
-        all = reordered + all.filter { $0.doneAt != nil }
+        // Only the open tasks' own places change, so one put off keeps its place.
+        var next = reordered.makeIterator()
+        all = all.map { $0.doneAt == nil && $0.putOffAt == nil ? next.next() ?? $0 : $0 }
     }
 }

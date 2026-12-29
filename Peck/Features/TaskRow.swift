@@ -11,6 +11,7 @@ struct TaskRow: View {
     private static let staleDays = 3
 
     private var isDone: Bool { task.doneAt != nil }
+    private var isPutOff: Bool { task.putOffAt != nil }
     /// A click ticks the task off, so its text is only a field while you're editing it.
     private var editing: Bool { state.editing == task.id }
 
@@ -33,7 +34,7 @@ struct TaskRow: View {
             } else {
                 Text(linkedTitle)
                     .strikethrough(isDone)
-                    .foregroundStyle(isDone ? .secondary : .primary)
+                    .foregroundStyle(isDone || isPutOff ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -90,9 +91,12 @@ struct TaskRow: View {
     @ViewBuilder private var menu: some View {
         if !isDone {
             let open = model.tasks.open
+            Button(isPutOff ? "Bring Back" : "Tomorrow") { state.setPutOff(task.id, !isPutOff) }
             Button("Edit") { state.editing = task.id }
-            Button("Move Up") { state.move(task.id, by: -1) }.disabled(open.first?.id == task.id)
-            Button("Move Down") { state.move(task.id, by: 1) }.disabled(open.last?.id == task.id)
+            if !isPutOff {
+                Button("Move Up") { state.move(task.id, by: -1) }.disabled(open.first?.id == task.id)
+                Button("Move Down") { state.move(task.id, by: 1) }.disabled(open.last?.id == task.id)
+            }
         }
         Picker("Repeat", selection: Binding { task.repeats } set: { model.tasks.setRepeat(task.id, to: $0) }) {
             Text("Never").tag(Repeat?.none)

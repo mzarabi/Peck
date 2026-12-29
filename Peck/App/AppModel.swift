@@ -53,8 +53,9 @@ final class AppModel {
         tasks.removeEmpty()
     }
 
-    /// Brings back repeating tasks that are due.
+    /// Brings back repeating tasks that are due, and ones put off until today.
     func renew() {
+        tasks.returnPutOff(dayStartHour: preferences.dayStartHour)
         tasks.renewRepeating(dayStartHour: preferences.dayStartHour)
     }
 

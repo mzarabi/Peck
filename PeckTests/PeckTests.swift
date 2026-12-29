@@ -104,6 +104,26 @@ struct FeatureTests {
         #expect(list.undoDelete() == nil)
     }
 
+    @Test func aTaskPutOffComesBackNextDayInItsPlace() throws {
+        let store = temporaryStore()
+        let calendar = try utcCalendar()
+        let list = TaskList(store: store)
+        list.add(["a", "b", "c"])
+        let b = list.open[1].id
+        list.setPutOff(b, at: try march(9))
+        #expect(list.open.map(\.title) == ["a", "c"])
+        #expect(TaskList(store: store).putOff.map(\.id) == [b])
+        list.move(from: [1], to: 0)
+        list.returnPutOff(now: try march(10, 2), dayStartHour: 4, calendar: calendar)
+        #expect(list.putOff.map(\.id) == [b])
+        list.returnPutOff(now: try march(10, 5), dayStartHour: 4, calendar: calendar)
+        #expect(list.open.map(\.title) == ["c", "b", "a"])
+        list.setPutOff(b, at: try march(10))
+        list.toggle(b)
+        #expect(list.putOff.isEmpty)
+        #expect(list.task(b)?.putOffAt == nil)
+    }
+
     @Test func pastedLinesBecomeTasks() {
         #expect(TaskList.pastedTitles("- milk\n\n* eggs\r\n2. bread\n- [ ] jam\n3.5 litres") == ["milk", "eggs", "bread", "jam", "3.5 litres"])
         #expect(TaskList.pastedTitles("just one line\n") == [])
@@ -166,6 +186,21 @@ struct FeatureTests {
         pasteboard.setString("a\nb", forType: .string)
         #expect(state.handle(.paste, fieldText: "", pasteboard: pasteboard))
         #expect(model.tasks.open.map(\.title) == ["a", "b"])
+    }
+
+    @Test func draggingOutOfTomorrowBringsATaskBackWhereDropped() throws {
+        let defaults = try #require(UserDefaults(suiteName: "PeckTests-\(UUID().uuidString)"))
+        let model = AppModel(store: temporaryStore(), preferences: Preferences(defaults: defaults))
+        let state = PanelState(model: model)
+        model.tasks.add(["a", "b", "c", "d"])
+        for task in model.tasks.open.suffix(2) { model.tasks.setPutOff(task.id, at: .now) }
+        // Rows: a, b, the Tomorrow row, c, d.
+        state.drag(from: [4], to: 1)
+        #expect(model.tasks.open.map(\.title) == ["a", "d", "b"])
+        // Rows: a, d, b, the Tomorrow row, c. Dropped just above the Tomorrow row.
+        state.drag(from: [4], to: 3)
+        #expect(model.tasks.open.map(\.title) == ["a", "d", "b", "c"])
+        #expect(model.tasks.putOff.isEmpty)
     }
 
     @Test func vimKeysMoveWithControl() throws {
