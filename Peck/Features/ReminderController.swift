@@ -8,6 +8,7 @@ final class ReminderController {
     private var timer: Timer?
     private var hideTask: Task<Void, Never>?
     private var interval = 0
+    private var snoozeTimer: Timer?
 
     init(model: AppModel) {
         self.model = model
@@ -16,15 +17,38 @@ final class ReminderController {
     func schedule(every minutes: Int) {
         guard minutes != interval else { return }
         interval = minutes
+        snoozeTimer?.invalidate()
+        snoozeTimer = nil
+        restart()
+    }
+
+    private func restart() {
         timer?.invalidate()
         timer = nil
-        guard minutes > 0 else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: Double(minutes) * 60, repeats: true) { [weak self] _ in
+        guard interval > 0 else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: Double(interval) * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.remind() }
         }
     }
 
+    /// Nothing for an hour, then a card and the usual rhythm again.
+    private func snooze() {
+        dismiss()
+        timer?.invalidate()
+        timer = nil
+        snoozeTimer?.invalidate()
+        snoozeTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.snoozeTimer = nil
+                self?.restart()
+                self?.remind()
+            }
+        }
+    }
+
     private func remind() {
+        model.renew()
+        guard !model.preferences.isQuiet(atHour: Calendar.current.component(.hour, from: .now)) else { return }
         // Not over the open list, a card already showing, or an empty chair.
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
         guard !model.isPanelOpen, panel == nil, idle < 300, !model.tasks.open.isEmpty else { return }
@@ -39,7 +63,11 @@ final class ReminderController {
 
     private func show() {
         dismiss()
-        let view = CardView(count: model.tasks.open.count, dismiss: { [weak self] in self?.dismiss() })
+        let view = CardView(
+            count: model.tasks.open.count,
+            open: { [weak self] in self?.model.togglePanel() },
+            snooze: { [weak self] in self?.snooze() },
+            dismiss: { [weak self] in self?.dismiss() })
         let host = FirstClickHostingView(rootView: view)
         let size = host.fittingSize
         let panel = PeckPanel(size: size)
@@ -73,18 +101,28 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 
 private struct CardView: View {
     let count: Int
+    let open: () -> Void
+    let snooze: () -> Void
     let dismiss: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack {
-            Text(count == 1 ? "1 task left" : "\(count) tasks left").font(.headline)
-            Spacer()
-            Button(action: dismiss) { Image(systemName: "xmark") }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .pointerStyle(.link)
-                .accessibilityLabel("Close")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(count == 1 ? "1 task left" : "\(count) tasks left").font(.headline)
+                Spacer()
+                Button(action: dismiss) { Image(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .pointerStyle(.link)
+                    .accessibilityLabel("Close")
+            }
+            HStack(spacing: 8) {
+                Button("Open list", action: open)
+                Button("Snooze 1 hour", action: snooze)
+            }
+            .controlSize(.small)
+            .pointerStyle(.link)
         }
         .padding(16)
         .frame(width: 220)

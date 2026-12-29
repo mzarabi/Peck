@@ -32,6 +32,7 @@ struct GeneralSettingsView: View {
                         preferences: preferences, shortcut: $preferences.openShortcut,
                         defaultValue: Preferences.defaultOpenShortcut)
                 }
+                SettingsRow(.vimKeys) { SettingsSwitch(isOn: $preferences.vimKeys) }
             }
         }
     }

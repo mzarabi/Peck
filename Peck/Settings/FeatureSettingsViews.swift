@@ -14,6 +14,11 @@ private struct OptionPicker: View {
     }
 }
 
+private func hourTitle(_ hour: Int) -> String {
+    Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)?
+        .formatted(date: .omitted, time: .shortened) ?? "\(hour):00"
+}
+
 struct TasksSettingsView: View {
     @Bindable var preferences: Preferences
     let tasks: TaskList
@@ -26,17 +31,14 @@ struct TasksSettingsView: View {
             SettingsSection(title: "Daily fresh start") {
                 SettingsRow(.freshStart) { SettingsSwitch(isOn: $preferences.freshStart) }
                 SettingsRow(.dayStartHour) {
-                    OptionPicker(value: $preferences.dayStartHour, options: Array(0...12)) {
-                        Calendar.current.date(bySettingHour: $0, minute: 0, second: 0, of: .now)?
-                            .formatted(date: .omitted, time: .shortened) ?? "\($0):00"
-                    }
+                    OptionPicker(value: $preferences.dayStartHour, options: Array(0...12), title: hourTitle)
                 }
                 .settingsEnabled(preferences.freshStart)
             }
             SettingsSection(title: "Finished") {
                 SettingsRow(.clearFinished) {
-                    Button("Delete \(tasks.finished.count)…", action: confirmClear)
-                        .disabled(tasks.finished.isEmpty)
+                    Button("Delete \(tasks.clearable.count)…", action: confirmClear)
+                        .disabled(tasks.clearable.isEmpty)
                 }
             }
         }
@@ -45,7 +47,7 @@ struct TasksSettingsView: View {
     private func confirmClear() {
         let alert = NSAlert()
         alert.messageText = "Delete all finished tasks?"
-        alert.informativeText = "You can't undo this."
+        alert.informativeText = "You can't undo this. Repeating tasks stay."
         alert.addButton(withTitle: "Delete")
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { tasks.clearFinished() }
@@ -64,6 +66,18 @@ struct RemindersSettingsView: View {
                     }
                 }
             }
+            SettingsSection(title: "Quiet hours") {
+                SettingsRow(.quietHours) { SettingsSwitch(isOn: $preferences.quietHours) }
+                SettingsRow(.quietFrom) {
+                    OptionPicker(value: $preferences.quietFrom, options: Array(0...23), title: hourTitle)
+                }
+                .settingsEnabled(preferences.quietHours)
+                SettingsRow(.quietTo) {
+                    OptionPicker(value: $preferences.quietTo, options: Array(0...23), title: hourTitle)
+                }
+                .settingsEnabled(preferences.quietHours)
+            }
+            .settingsEnabled(preferences.reminderMinutes > 0)
         }
     }
 }

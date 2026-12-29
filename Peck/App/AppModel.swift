@@ -9,6 +9,7 @@ final class AppModel {
 
     @ObservationIgnored private let hotkey = GlobalHotkey(id: 1)
     @ObservationIgnored private var statusItem: StatusItemController?
+    @ObservationIgnored private var renewTimer: Timer?
     @ObservationIgnored private lazy var panel = PanelController(model: self)
     @ObservationIgnored private lazy var reminders = ReminderController(model: self)
 
@@ -29,6 +30,12 @@ final class AppModel {
     }
 
     func start() {
+        renew()
+        let timer = Timer(timeInterval: 300, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.renew() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        renewTimer = timer
         statusItem = StatusItemController(model: self)
         hotkey.onPress = { [weak self] in self?.togglePanel() }
         observe { [weak self] in
@@ -46,7 +53,13 @@ final class AppModel {
         tasks.removeEmpty()
     }
 
+    /// Brings back repeating tasks that are due.
+    func renew() {
+        tasks.renewRepeating(dayStartHour: preferences.dayStartHour)
+    }
+
     func togglePanel() {
+        renew()
         reminders.dismiss()
         panel.toggle(under: statusItem?.anchor)
     }

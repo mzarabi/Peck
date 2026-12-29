@@ -19,6 +19,19 @@ final class Preferences {
     /// Minutes between reminders. 0 is off.
     var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: "reminderMinutes") } }
 
+    /// No reminders from `quietFrom` until `quietTo`, which may be the next morning.
+    var quietHours: Bool { didSet { defaults.set(quietHours, forKey: "quietHours") } }
+    var quietFrom: Int { didSet { defaults.set(quietFrom, forKey: "quietFrom") } }
+    var quietTo: Int { didSet { defaults.set(quietTo, forKey: "quietTo") } }
+
+    func isQuiet(atHour hour: Int) -> Bool {
+        guard quietHours else { return false }
+        return quietFrom <= quietTo ? (quietFrom..<quietTo).contains(hour) : hour >= quietFrom || hour < quietTo
+    }
+
+    /// ⌃J and ⌃K move through the list, ⇧J and ⇧K reorder it.
+    var vimKeys: Bool { didSet { defaults.set(vimKeys, forKey: "vimKeys") } }
+
     /// The shortcut field that's waiting for keys. The global hotkey is released meanwhile. Not saved.
     var activeRecorder: UUID?
     var isRecordingShortcut: Bool { activeRecorder != nil }
@@ -39,5 +52,9 @@ final class Preferences {
         freshStart = flag("freshStart", true)
         dayStartHour = min(max(number("dayStartHour", 4), 0), 23)
         reminderMinutes = max(number("reminderMinutes", 30), 0)
+        quietHours = flag("quietHours", false)
+        vimKeys = flag("vimKeys", false)
+        quietFrom = min(max(number("quietFrom", 18), 0), 23)
+        quietTo = min(max(number("quietTo", 9), 0), 23)
     }
 }

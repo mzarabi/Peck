@@ -54,6 +54,10 @@ extension SettingsItem {
     static let openShortcut = SettingsItem(
         tab: .general, section: "Shortcut", title: "Open Peck", keywords: "hotkey keyboard shortcut")
 
+    static let vimKeys = SettingsItem(
+        tab: .general, section: "Shortcut", title: "Vim keys",
+        subtitle: "⌃J and ⌃K move through the list, ⇧J and ⇧K reorder.", keywords: "keyboard movement hjkl")
+
     static let showsNumber = SettingsItem(
         tab: .tasks, section: "Menu bar", title: "Show the number in the ring", keywords: "count badge icon")
     static let freshStart = SettingsItem(
@@ -68,8 +72,14 @@ extension SettingsItem {
     static let reminderMinutes = SettingsItem(
         tab: .reminders, section: "Reminders", title: "Remind me of my tasks",
         subtitle: "A card in the top right corner says how many are left.", keywords: "nudge interval often")
+    static let quietHours = SettingsItem(
+        tab: .reminders, section: "Quiet hours", title: "Pause reminders", keywords: "quiet evening night focus mute")
+    static let quietFrom = SettingsItem(
+        tab: .reminders, section: "Quiet hours", title: "From", keywords: "quiet start")
+    static let quietTo = SettingsItem(
+        tab: .reminders, section: "Quiet hours", title: "Until", keywords: "quiet end")
     static let all: [SettingsItem] = [
-        launchAtLogin, appVisibility, openShortcut, showsNumber, freshStart, dayStartHour, clearFinished,
-        reminderMinutes,
+        launchAtLogin, appVisibility, openShortcut, vimKeys, showsNumber, freshStart, dayStartHour, clearFinished,
+        reminderMinutes, quietHours, quietFrom, quietTo,
     ]
 }

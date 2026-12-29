@@ -4,6 +4,8 @@ import SwiftUI
 /// Takes keyboard focus without activating Peck, so the app in front stays in front.
 final class PeckPanel: NSPanel {
     var onCancel: () -> Void = {}
+    /// Sees each key press first. Returning `true` uses it up.
+    var onKey: (NSEvent) -> Bool = { _ in false }
 
     override var canBecomeKey: Bool { true }
 
@@ -21,8 +23,14 @@ final class PeckPanel: NSPanel {
 
     override func cancelOperation(_ sender: Any?) { onCancel() }
 
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, !event.modifierFlags.contains(.command), onKey(event) { return }
+        super.sendEvent(event)
+    }
+
     /// The editing shortcuts normally come from the Edit menu, which an inactive app doesn't get.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.modifierFlags.contains(.command), onKey(event) { return true }
         if super.performKeyEquivalent(with: event) { return true }
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         let action: Selector? = switch (event.charactersIgnoringModifiers?.lowercased(), flags) {
@@ -64,7 +72,11 @@ final class PanelController: NSObject, NSWindowDelegate {
         let panel = PeckPanel(size: size)
         panel.delegate = self
         panel.onCancel = { [weak self] in self?.close() }
-        let host = NSHostingView(rootView: PanelView(model: model) { [weak panel] height in
+        let state = PanelState(model: model)
+        panel.onKey = { [weak panel] event in
+            state.handle(event, in: panel?.firstResponder as? NSTextView)
+        }
+        let host = NSHostingView(rootView: PanelView(model: model, state: state) { [weak panel] height in
             // Grows and shrinks downward, staying under the menu bar.
             guard let panel, panel.frame.height != height else { return }
             var frame = panel.frame
