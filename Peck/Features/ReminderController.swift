@@ -1,14 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// A small card in the top right corner that names the task at the top of the list.
+/// A small card in the top right corner that names the task at the top of the list. It stays until
+/// it's answered or the list is opened.
 final class ReminderController {
     private unowned let model: AppModel
     private var panel: PeckPanel?
     private var timer: Timer?
-    private var hideTask: Task<Void, Never>?
     private var interval = 0
-    private var snoozeTimer: Timer?
 
     init(model: AppModel) {
         self.model = model
@@ -17,8 +16,6 @@ final class ReminderController {
     func schedule(every minutes: Int) {
         guard minutes != interval else { return }
         interval = minutes
-        snoozeTimer?.invalidate()
-        snoozeTimer = nil
         restart()
     }
 
@@ -31,25 +28,8 @@ final class ReminderController {
         }
     }
 
-    /// The list was just used, so count from now. A snooze runs its course.
-    func postpone() {
-        if snoozeTimer == nil { restart() }
-    }
-
-    /// Nothing for an hour, then a card and the usual rhythm again.
-    private func snooze() {
-        dismiss()
-        timer?.invalidate()
-        timer = nil
-        snoozeTimer?.invalidate()
-        snoozeTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.snoozeTimer = nil
-                self?.restart()
-                self?.remind()
-            }
-        }
-    }
+    /// The list or a card was just used, so count from now.
+    func postpone() { restart() }
 
     private func remind() {
         model.renew()
@@ -61,9 +41,14 @@ final class ReminderController {
     }
 
     func dismiss() {
-        hideTask?.cancel()
         panel?.orderOut(nil)
         panel = nil
+    }
+
+    /// Closed by hand, so the next card is a full interval away.
+    private func close() {
+        dismiss()
+        postpone()
     }
 
     private func show(_ task: TodoTask) {
@@ -73,17 +58,15 @@ final class ReminderController {
             done: { [weak self] in
                 // It may have been ticked elsewhere since, and toggling would bring it back.
                 if let self, model.tasks.task(task.id)?.doneAt == nil { model.tasks.toggle(task.id) }
-                self?.dismiss()
-                self?.postpone()
+                self?.close()
             },
             open: { [weak self] in self?.model.togglePanel() },
-            snooze: { [weak self] in self?.snooze() },
-            dismiss: { [weak self] in self?.dismiss() })
+            dismiss: { [weak self] in self?.close() })
         let host = FirstClickHostingView(rootView: view)
         let size = host.fittingSize
         let panel = PeckPanel(size: size)
         panel.contentView = host
-        panel.onCancel = { [weak self] in self?.dismiss() }
+        panel.onCancel = { [weak self] in self?.close() }
         guard let visible = NSScreen.main?.visibleFrame else { return }
         let target = NSPoint(x: visible.maxX - size.width - 12, y: visible.maxY - size.height - 12)
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -93,14 +76,6 @@ final class ReminderController {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = still ? 0 : 0.25
             panel.animator().setFrame(NSRect(origin: target, size: size), display: true)
-        }
-        hideTask = Task { [weak self] in
-            // Stays while the pointer is on it.
-            repeat {
-                try? await Task.sleep(for: .seconds(8))
-                if Task.isCancelled { return }
-            } while self?.panel?.frame.contains(NSEvent.mouseLocation) == true
-            self?.dismiss()
         }
     }
 }
@@ -114,35 +89,48 @@ private struct CardView: View {
     let title: String
     let done: () -> Void
     let open: () -> Void
-    let snooze: () -> Void
     let dismiss: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button(action: dismiss) { Image(systemName: "xmark") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .pointerStyle(.link)
-                    .accessibilityLabel("Close")
-            }
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
                 Button("Done", action: done)
-                Button("Open list", action: open)
-                Button("Snooze 1 hour", action: snooze)
+                    .buttonStyle(CardButtonStyle(prominent: true))
+                Button("Dismiss", action: dismiss)
             }
-            .controlSize(.small)
-            .pointerStyle(.link)
+            .buttonStyle(CardButtonStyle())
         }
-        .padding(16)
-        .frame(width: 260)
+        .padding(12)
+        .frame(width: 260, alignment: .leading)
         .background(ClearGlass(cornerRadius: 16, dim: 0.35, dark: scheme == .dark))
         .clipShape(.rect(cornerRadius: 16))
+        // A click anywhere but the buttons opens the list.
+        .contentShape(.rect(cornerRadius: 16))
+        .onTapGesture(perform: open)
+        .pointerStyle(.link)
+        .accessibilityAction(named: "Open list", open)
+    }
+}
+
+/// Equal widths across the card. Drawn by hand, as a tinted system button turns grey in a window
+/// without keyboard focus.
+private struct CardButtonStyle: ButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.medium))
+            .lineLimit(1)
+            .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 5)
+            .background(prominent ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary.opacity(0.1)), in: .capsule)
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
