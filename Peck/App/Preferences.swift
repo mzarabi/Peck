@@ -18,6 +18,11 @@ final class Preferences {
     /// Minutes between reminders. 0 is off.
     var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: "reminderMinutes") } }
 
+    /// What the card says. The count keeps task titles off the screen.
+    var reminderContent: ReminderContent {
+        didSet { defaults.set(reminderContent.rawValue, forKey: "reminderContent") }
+    }
+
     /// No reminders from `quietFrom` until `quietTo`, which may be the next morning.
     var quietHours: Bool { didSet { defaults.set(quietHours, forKey: "quietHours") } }
     var quietFrom: Int { didSet { defaults.set(quietFrom, forKey: "quietFrom") } }
@@ -50,6 +55,7 @@ final class Preferences {
         showsNumber = flag("showsNumber", true)
         dayStartHour = min(max(number("dayStartHour", 4), 0), 23)
         reminderMinutes = max(number("reminderMinutes", 30), 0)
+        reminderContent = defaults.string(forKey: "reminderContent").flatMap(ReminderContent.init(rawValue:)) ?? .topTask
         quietHours = flag("quietHours", false)
         vimKeys = flag("vimKeys", false)
         quietFrom = min(max(number("quietFrom", 18), 0), 23)

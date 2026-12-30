@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A small card in the top right corner that names the task at the top of the list. It stays until
-/// it's answered or the list is opened.
+/// A small card in the top right corner that names the task at the top of the list, or says how many
+/// are left. It stays until it's answered or the list is opened.
 final class ReminderController {
     private unowned let model: AppModel
     private var panel: PeckPanel?
@@ -53,13 +53,17 @@ final class ReminderController {
 
     private func show(_ task: TodoTask) {
         dismiss()
+        let count = model.tasks.open.count
+        let namesTask = model.preferences.reminderContent == .topTask
+        // A count stands for no single task, so there's nothing to tick off.
+        let done: (() -> Void)? = namesTask ? { [weak self] in
+            // It may have been ticked elsewhere since, and toggling would bring it back.
+            if let self, model.tasks.task(task.id)?.doneAt == nil { model.tasks.toggle(task.id) }
+            self?.close()
+        } : nil
         let view = CardView(
-            title: task.title,
-            done: { [weak self] in
-                // It may have been ticked elsewhere since, and toggling would bring it back.
-                if let self, model.tasks.task(task.id)?.doneAt == nil { model.tasks.toggle(task.id) }
-                self?.close()
-            },
+            title: namesTask ? task.title : count == 1 ? "1 task left" : "\(count) tasks left",
+            done: done,
             open: { [weak self] in self?.model.togglePanel() },
             dismiss: { [weak self] in self?.close() })
         let host = FirstClickHostingView(rootView: view)
@@ -87,7 +91,7 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 
 private struct CardView: View {
     let title: String
-    let done: () -> Void
+    let done: (() -> Void)?
     let open: () -> Void
     let dismiss: () -> Void
     @Environment(\.colorScheme) private var scheme
@@ -99,8 +103,10 @@ private struct CardView: View {
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
-                Button("Done", action: done)
-                    .buttonStyle(CardButtonStyle(prominent: true))
+                if let done {
+                    Button("Done", action: done)
+                        .buttonStyle(CardButtonStyle(prominent: true))
+                }
                 Button("Dismiss", action: dismiss)
             }
             .buttonStyle(CardButtonStyle())

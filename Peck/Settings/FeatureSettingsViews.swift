@@ -1,9 +1,9 @@
 import SwiftUI
 
-private struct OptionPicker: View {
-    @Binding var value: Int
-    let options: [Int]
-    let title: (Int) -> String
+private struct OptionPicker<Value: Hashable>: View {
+    @Binding var value: Value
+    let options: [Value]
+    let title: (Value) -> String
 
     var body: some View {
         Picker("", selection: $value) {
@@ -35,7 +35,7 @@ struct TasksSettingsView: View {
             }
             SettingsSection(title: "Finished") {
                 SettingsRow(.clearFinished) {
-                    Button("Delete \(tasks.clearable.count)…", action: confirmClear)
+                    Button("Delete \(tasks.clearable.count) \(tasks.clearable.count == 1 ? "task" : "tasks")", action: confirmClear)
                         .disabled(tasks.clearable.isEmpty)
                 }
             }
@@ -63,6 +63,10 @@ struct RemindersSettingsView: View {
                         $0 == 0 ? "Never" : "After \($0) minutes"
                     }
                 }
+                SettingsRow(.reminderContent) {
+                    OptionPicker(value: $preferences.reminderContent, options: ReminderContent.allCases, title: \.title)
+                }
+                .settingsEnabled(preferences.reminderMinutes > 0)
             }
             SettingsSection(title: "Quiet hours") {
                 SettingsRow(.quietHours) { SettingsSwitch(isOn: $preferences.quietHours) }

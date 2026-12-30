@@ -69,7 +69,10 @@ extension SettingsItem {
 
     static let reminderMinutes = SettingsItem(
         tab: .reminders, section: "Reminders", title: "Remind me of my tasks",
-        subtitle: "A card in the top right corner names the one at the top, once you've left the list alone.", keywords: "nudge interval often")
+        subtitle: "A card in the top right corner, once you've left the list alone.", keywords: "nudge interval often")
+    static let reminderContent = SettingsItem(
+        tab: .reminders, section: "Reminders", title: "The card shows",
+        subtitle: "The number keeps task titles off your screen.", keywords: "content title count private screen sharing")
     static let quietHours = SettingsItem(
         tab: .reminders, section: "Quiet hours", title: "Pause reminders", keywords: "quiet evening night focus mute")
     static let quietFrom = SettingsItem(
@@ -78,6 +81,6 @@ extension SettingsItem {
         tab: .reminders, section: "Quiet hours", title: "Until", keywords: "quiet end")
     static let all: [SettingsItem] = [
         launchAtLogin, appVisibility, openShortcut, vimKeys, showsNumber, dayStartHour, clearFinished,
-        reminderMinutes, quietHours, quietFrom, quietTo,
+        reminderMinutes, reminderContent, quietHours, quietFrom, quietTo,
     ]
 }
